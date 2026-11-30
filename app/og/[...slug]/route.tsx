@@ -1,8 +1,7 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { getPageImage, source } from "@/lib/source";
 import { notFound } from "next/navigation";
-import { ImageResponse } from "next/og";
-import { generate as DefaultImage } from "fumadocs-ui/og";
-import { appName } from "@/lib/shared";
 
 export const revalidate = false;
 
@@ -12,6 +11,11 @@ export const revalidate = false;
 // evicts those files.
 export const dynamicParams = false;
 
+// Every page shares the site's OpenProse card (1200 x 630): the address on
+// the beam and one line about the docs beneath it. It is a fixed image from
+// the OpenProse brand set; replace app/og/card.png rather than drawing here.
+const card = readFile(path.join(process.cwd(), "app/og/card.png"));
+
 export async function GET(
   _req: Request,
   { params }: RouteContext<"/og/[...slug]">,
@@ -20,17 +24,9 @@ export async function GET(
   const page = source.getPage(slug.slice(0, -1));
   if (!page) notFound();
 
-  return new ImageResponse(
-    <DefaultImage
-      title={page.data.title}
-      description={page.data.description}
-      site={appName}
-    />,
-    {
-      width: 1200,
-      height: 630,
-    },
-  );
+  return new Response(new Uint8Array(await card), {
+    headers: { "Content-Type": "image/png" },
+  });
 }
 
 export function generateStaticParams() {
